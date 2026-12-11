@@ -1,0 +1,46 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  
+default:
+  image: eclipse-temurin:21-jdk
+  tags:
+    - docker
+    - transfer-guard
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  TESTCONTAINERS_HOST_OVERRIDE: "host.docker.internal"
+
+cache:
+  key:
+    files:
+      - gradle/wrapper/gradle-wrapper.properties
+  paths:
+    - .gradle/wrapper
+    - .gradle/caches
+
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew assemble
+
+test:
+  stage: test
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew test
+  artifacts:
+    when: always
+    reports:
+      junit: build/test-results/test/*.xml
+    paths:
+      - build/reports/tests/test
+    expire_in: 1 week
