@@ -1,0 +1,8 @@
+# 로컬 실습 전용 비밀번호 (transfer-local-only, alice-local-pw, bob-local-pw)
+# - 1일차부터 공개 저장소에 커밋되어 있음. 다른 곳에서 재사용하지 않음
+# - 11일차 Vault로 옮긴 뒤 이 예외를 삭제한다
+# - 등록: 2026-12-12, 동하
+aaf6aed8e3c81de3e96a7040c88ce76fd9cb67cf:compose.yaml:tg-plaintext-password-config:7
+aaf6aed8e3c81de3e96a7040c88ce76fd9cb67cf:src/main/resources/application.properties:tg-plaintext-password-config:5
+b1786b58a01121516ac80b80c2194343a7e96e85:src/main/java/com/dongha/transferguard/config/SecurityConfig.java:tg-hardcoded-password-java:41
+b1786b58a01121516ac80b80c2194343a7e96e85:src/main/java/com/dongha/transferguard/config/SecurityConfig.java:tg-hardcoded-password-java:45

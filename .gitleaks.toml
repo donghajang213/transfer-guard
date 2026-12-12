@@ -1,0 +1,35 @@
+title = "transfer-guard gitleaks config"
+
+# 기본 규칙(github-pat 등)은 그대로 쓰고, 우리 규칙을 추가
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "build outputs and caches"
+paths = [
+    '''(^|/)build/''',
+    '''(^|/)\.gradle/''',
+]
+
+# 규칙 A: 설정 파일의 평문 비밀번호 대입
+[[rules]]
+id = "tg-plaintext-password-config"
+description = "Plaintext password assigned in a config file"
+regex = '''(?i)[\w.-]*(?:password|passwd|pwd)[\w.-]*\s*[:=]\s*["']?(\$\{[A-Z0-9_]+:[^}\s]+\}|[^\s"'$][^\s"']{5,})'''
+secretGroup = 1
+keywords = ["password", "passwd", "pwd"]
+
+# 규칙 B: Java 코드 안의 하드코딩 비밀번호
+[[rules]]
+id = "tg-hardcoded-password-java"
+description = "Password string literal in code"
+regex = '''(?i)(?:\.password|encode)\(\s*"([^"]{6,})"'''
+secretGroup = 1
+keywords = ["password", "encode"]
+
+# 규칙 C: 송금 서비스 내부 토큰
+[[rules]]
+id = "tg-internal-token"
+description = "transfer-guard internal token (tg_live_ / tg_test_)"
+regex = '''\btg_(?:live|test)_[a-f0-9]{32}\b'''
+keywords = ["tg_live_", "tg_test_"]
