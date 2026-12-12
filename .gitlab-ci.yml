@@ -24,6 +24,7 @@ cache:
 
 stages:
   - secret
+  - sast
   - build
   - test
   - quality
@@ -103,3 +104,20 @@ sonarqube:
         -Dsonar.host.url="$SONAR_HOST_URL" \
         -Dsonar.qualitygate.wait=true \
         -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml
+semgrep:
+  stage: sast
+  image:
+    name: semgrep/semgrep:1.188.0
+    entrypoint: [""]
+  cache: []
+  script:
+    - semgrep --test --config .semgrep/transfer-guard.yml .semgrep/transfer-guard.java
+    - semgrep scan --config .semgrep/transfer-guard.yml
+        --metrics=off --disable-nosem --error
+        --text --junit-xml-output=semgrep-report.xml
+        src/
+  artifacts:
+    when: always
+    reports:
+      junit: semgrep-report.xml
+    expire_in: 1 week
