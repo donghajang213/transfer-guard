@@ -23,6 +23,7 @@ cache:
     - .gradle/caches
 
 stages:
+  - secret
   - build
   - test
 
@@ -43,4 +44,33 @@ test:
       junit: build/test-results/test/*.xml
     paths:
       - build/reports/tests/test
+    expire_in: 1 week
+
+secret_scan:
+  stage: secret
+  image:
+    name: zricethezav/gitleaks:v8.30.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: 0
+  cache: []
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      echo "pipeline source: $CI_PIPELINE_SOURCE"
+      echo "target branch: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        BASE=$(git merge-base FETCH_HEAD HEAD)
+        RANGE="$BASE..HEAD"
+      else
+        RANGE="HEAD"
+      fi
+      echo "scan range: $RANGE"
+      gitleaks git . --log-opts="$RANGE" --redact -v \
+        --report-format junit --report-path gitleaks-report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: gitleaks-report.xml
     expire_in: 1 week
