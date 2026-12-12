@@ -26,6 +26,7 @@ stages:
   - secret
   - build
   - test
+  - quality
 
 build:
   stage: build
@@ -37,13 +38,14 @@ test:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew test
+    - ./gradlew test jacocoTestReport
   artifacts:
     when: always
     reports:
       junit: build/test-results/test/*.xml
     paths:
       - build/reports/tests/test
+      - build/reports/jacoco/test/jacocoTestReport.xml
     expire_in: 1 week
 
 secret_scan:
@@ -76,3 +78,28 @@ secret_scan:
     reports:
       junit: gitleaks-report.xml
     expire_in: 1 week
+
+sonarqube:
+  stage: quality
+  needs:
+    - job: test
+      artifacts: true
+  variables:
+      SONAR_HOST_URL: "http://sonarqube:9000"
+  script:
+    - chmod +x ./gradlew
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        export SONAR_TOKEN="$SONAR_TOKEN_MR"
+        SONAR_PROJECT_KEY="transfer-guard-mr"
+      else
+        export SONAR_TOKEN="$SONAR_TOKEN_MAIN"
+        SONAR_PROJECT_KEY="transfer-guard"
+      fi
+      echo "sonar project: $SONAR_PROJECT_KEY"
+      ./gradlew compileJava sonar --info \
+        -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+        -Dsonar.projectName="$SONAR_PROJECT_KEY" \
+        -Dsonar.host.url="$SONAR_HOST_URL" \
+        -Dsonar.qualitygate.wait=true \
+        -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml
