@@ -68,6 +68,8 @@ secret_scan:
       fi
       echo "scan range: $RANGE"
       gitleaks git . --log-opts="$RANGE" --redact -v \
+        --config .gitleaks.toml \
+        --gitleaks-ignore-path .gitleaksignore \
         --report-format junit --report-path gitleaks-report.xml
   artifacts:
     when: always
