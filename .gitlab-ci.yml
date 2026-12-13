@@ -25,6 +25,7 @@ cache:
 stages:
   - secret
   - sast
+  - sca
   - build
   - test
   - quality
@@ -121,3 +122,31 @@ semgrep:
     reports:
       junit: semgrep-report.xml
     expire_in: 1 week
+
+trivy_sca:
+  stage: sca
+  image:
+    name: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: "./trivycache"
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
+  script:
+    - trivy fs --skip-dirs build,.gradle,.trivycache
+        --format cyclonedx --output sbom.cdx.json .
+    - trivy sbom sbom.cdx.json
+        --format template --template "@/contrib/junit.tpl"
+        --output trivy-report.xml
+    - trivy sbom sbom.cdx.json
+        --severity HIGH,CRITICAL --exit-code 1
+  artifacts:
+    when: always
+    paths:
+      - sbom.cdx.json
+    reports:
+      junit: trivy-report.xml
+    expire_in: 30 days
