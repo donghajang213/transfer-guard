@@ -38,3 +38,5 @@ out/
 
 sbom.cdx.json
 .trivycache/
+image.tar
+image-oci/

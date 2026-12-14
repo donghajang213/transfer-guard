@@ -29,12 +29,19 @@ stages:
   - build
   - test
   - quality
+  - image
+  - image_scan
+  - publish
 
 build:
   stage: build
   script:
     - chmod +x ./gradlew
     - ./gradlew assemble
+  artifacts:
+    paths:
+      - build/libs/app.jar
+    expire_in: 1 day
 
 test:
   stage: test
@@ -149,4 +156,83 @@ trivy_sca:
       - sbom.cdx.json
     reports:
       junit: trivy-report.xml
+    expire_in: 30 days
+
+image_build:
+  stage: image
+  cache: []
+  tags:
+    - image-build
+  image:
+    name: moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  dependencies:
+    - build
+  script:
+    - buildctl-daemonless.sh build
+        --frontend dockerfile.v0
+        --local context=.
+        --local dockerfile=.
+        --output type=oci,dest=image.tar,name=harbor.lab.test:8443/transfer-guard/app:${CI_COMMIT_SHORT_SHA}
+  artifacts:
+    paths:
+      - image.tar
+    expire_in: 1 day
+
+image_scan:
+  stage: image_scan
+  tags:
+    - image-build
+  image:
+    name: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: ".trivycache/"
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
+  dependencies:
+    - image_build
+  script:
+    - mkdir image-oci && tar -xf image.tar -C image-oci
+    - trivy image --input image-oci --scanners vuln
+        --format template --template "@/contrib/junit.tpl"
+        --output trivy-image-report.xml
+    - trivy image --input image-oci --scanners vuln
+        --severity HIGH,CRITICAL --exit-code 3
+  artifacts:
+    when: always
+    reports:
+      junit: trivy-image-report.xml
+    expire_in: 30 days
+
+image_push:
+  stage: publish
+  cache: []
+  tags:
+    - image-build
+  image:
+    name: quay.io/skopeo/stable:v1.25.1@sha256:37dc34c850256a8db8175d0c24208c3b0deb61ecbbf8fb88df327332cf95fc84
+    entrypoint: [""]
+  variables:
+    REGISTRY_AUTH_FILE: /tmp/auth.json
+  dependencies:
+    - image_build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mkdir -p harbor-certs && cp "$HARBOR_CA_CERT" harbor-certs/ca.crt
+    - echo "$HARBOR_ROBOT_TOKEN" | skopeo login --username "$HARBOR_ROBOT_USER"
+        --password-stdin --cert-dir harbor-certs harbor.lab.test:8443
+    - skopeo copy --dest-cert-dir harbor-certs --digestfile image-digest.txt
+        oci-archive:image.tar
+        docker://harbor.lab.test:8443/transfer-guard/app:${CI_COMMIT_SHORT_SHA}
+    - cat image-digest.txt
+  artifacts:
+    paths:
+      - image-digest.txt
     expire_in: 30 days
