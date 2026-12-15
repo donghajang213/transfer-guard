@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: Pod
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: truststore
+      image: jenkins/inbound-agent:3391.va_37fa_a_305d6d-1-jdk25@sha256:391e550857e4d998f4353d6e6bd3d38ad6a93c544da49a956c37e28f16fdcc93
+      command: ["sh", "-c"]
+      args:
+        - cp "$JAVA_HOME/lib/security/cacerts" /truststore/cacerts &&
+          keytool -importcert -noprompt -alias lab-ca -file /ca/ca.crt -keystore /truststore/cacerts -storepass changeit
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { memory: 256Mi }
+      volumeMounts:
+        - { name: lab-ca, mountPath: /ca, readOnly: true }
+        - { name: truststore, mountPath: /truststore }
+  containers:
+    - name: jnlp
+      image: jenkins/inbound-agent:3391.va_37fa_a_305d6d-1-jdk25@sha256:391e550857e4d998f4353d6e6bd3d38ad6a93c544da49a956c37e28f16fdcc93
+      env:
+        - name: JAVA_TOOL_OPTIONS
+          value: "-Djavax.net.ssl.trustStore=/truststore/cacerts -Djavax.net.ssl.trustStorePassword=changeit" # gitleaks:allow
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { memory: 512Mi }
+      volumeMounts:
+        - { name: truststore, mountPath: /truststore, readOnly: true }
+    - name: jdk
+      image: eclipse-temurin:21-jdk-noble@sha256:43151467884a80872f6b3683c08969a8d07188ce3d0c357da52bb7e931c350c1
+      command: ["sleep"]
+      args: ["infinity"]
+      env:
+        - { name: GRADLE_USER_HOME, value: /gradle-home }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: { cpu: 500m, memory: 1Gi }
+        limits: { memory: 2Gi }
+      volumeMounts:
+        - { name: gradle-home, mountPath: /gradle-home }
+    - name: buildah
+      image: quay.io/buildah/stable:v1.46.1@sha256:ed2d2618306d2723fb7c1d2b778300b661117a750627f597aac12e9c0eb4f490
+      command: ["sleep"]
+      args: ["infinity"]
+      env:
+        - { name: BUILDAH_ISOLATION, value: chroot }
+        - { name: STORAGE_DRIVER, value: vfs }
+        - { name: STORAGE_OPTS, value: "vfs.ignore_chown_errors=false" }
+        - { name: TMPDIR, value: /buildah-tmp }
+        - { name: REGISTRY_AUTH_FILE, value: /buildah-tmp/auth.json }
+      securityContext:
+        allowPrivilegeEscalation: true
+        capabilities:
+          drop: ["ALL"]
+          add: ["SETUID", "SETGID", "SETFCAP"]
+        seccompProfile:
+          type: Unconfined
+      resources:
+        requests: { cpu: 500m, memory: 512Mi }
+        limits: { memory: 2Gi }
+      volumeMounts:
+        - { name: buildah-storage, mountPath: /home/build/.local/share/containers }
+        - { name: buildah-tmp, mountPath: /buildah-tmp }
+        - name: lab-ca
+          mountPath: /etc/containers/certs.d/harbor.lab.test:8443/ca.crt
+          subPath: ca.crt
+          readOnly: true
+    - name: trivy
+      image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+      command: ["sleep"]
+      args: ["infinity"]
+      env:
+        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
+        - { name: TRIVY_NO_PROGRESS, value: "true" }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: { cpu: 200m, memory: 256Mi }
+        limits: { memory: 1Gi }
+      volumeMounts:
+        - { name: trivy-cache, mountPath: /trivy-cache }
+  volumes:
+    - name: lab-ca
+      configMap:
+        name: lab-ca
+    - { name: truststore, emptyDir: {} }
+    - { name: buildah-storage, emptyDir: {} }
+    - { name: buildah-tmp, emptyDir: {} }
+    - { name: gradle-home, emptyDir: {} }
+    - { name: trivy-cache, emptyDir: {} }
