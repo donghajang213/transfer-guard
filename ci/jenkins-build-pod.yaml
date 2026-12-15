@@ -64,7 +64,6 @@ spec:
         - { name: STORAGE_DRIVER, value: vfs }
         - { name: STORAGE_OPTS, value: "vfs.ignore_chown_errors=false" }
         - { name: TMPDIR, value: /buildah-tmp }
-        - { name: REGISTRY_AUTH_FILE, value: /buildah-tmp/auth.json }
       securityContext:
         allowPrivilegeEscalation: true
         capabilities:
