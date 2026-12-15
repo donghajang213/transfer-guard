@@ -58,9 +58,9 @@ pipeline {
                                             passwordVariable: 'HARBOR_PASS')]) { // gitleaks:allow
             sh '''
               TAG=$(printf '%s' "$GIT_COMMIT" | cut -c1-8)
-              printf '%s' "$HARBOR_PASS" | buildah login --username "$HARBOR_USER" --password-stdin harbor.lab.test:8443
-              buildah push --digestfile image-digest.txt "$IMAGE_REPO:$TAG" "docker://$IMAGE_REPO:$TAG"
-              buildah logout harbor.lab.test:8443
+              printf '%s' "$HARBOR_PASS" | buildah login --authfile /buildah-tmp/auth.json --username "$HARBOR_USER" --password-stdin harbor.lab.test:8443
+              buildah push --authfile /buildah-tmp/auth.json --digestfile image-digest.txt "$IMAGE_REPO:$TAG" "docker://$IMAGE_REPO:$TAG"
+              buildah logout --authfile /buildah-tmp/auth.json harbor.lab.test:8443
               echo "pushed $IMAGE_REPO:$TAG"
               cat image-digest.txt
             '''
