@@ -31,7 +31,6 @@ stages:
   - quality
   - image
   - image_scan
-  - publish
 
 build:
   stage: build
@@ -210,29 +209,3 @@ image_scan:
       junit: trivy-image-report.xml
     expire_in: 30 days
 
-image_push:
-  stage: publish
-  cache: []
-  tags:
-    - image-build
-  image:
-    name: quay.io/skopeo/stable:v1.25.1@sha256:37dc34c850256a8db8175d0c24208c3b0deb61ecbbf8fb88df327332cf95fc84
-    entrypoint: [""]
-  variables:
-    REGISTRY_AUTH_FILE: /tmp/auth.json
-  dependencies:
-    - image_build
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  script:
-    - mkdir -p harbor-certs && cp "$HARBOR_CA_CERT" harbor-certs/ca.crt
-    - echo "$HARBOR_ROBOT_TOKEN" | skopeo login --username "$HARBOR_ROBOT_USER"
-        --password-stdin --cert-dir harbor-certs harbor.lab.test:8443
-    - skopeo copy --dest-cert-dir harbor-certs --digestfile image-digest.txt
-        oci-archive:image.tar
-        docker://harbor.lab.test:8443/transfer-guard/app:${CI_COMMIT_SHORT_SHA}
-    - cat image-digest.txt
-  artifacts:
-    paths:
-      - image-digest.txt
-    expire_in: 30 days
