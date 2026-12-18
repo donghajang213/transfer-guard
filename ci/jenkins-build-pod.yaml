@@ -97,6 +97,24 @@ spec:
         limits: { memory: 1Gi }
       volumeMounts:
         - { name: trivy-cache, mountPath: /trivy-cache }
+    - name: cosign
+      image: ghcr.io/sigstore/cosign/cosign:v3.1.7-dev@sha256:f63619d72bbf4afa42f7b47a501c4f8dc0e03208878e11cf8d367ce918101316
+      command: ["/busybox/tail"]
+      args: ["-f", "/dev/null"]
+      env:
+        - { name: HOME, value: /cosign-home }
+        - { name: DOCKER_CONFIG, value: /cosign-home/.docker }
+        - { name: SSL_CERT_FILE, value: /etc/lab-ca/ca.crt }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { memory: 256Mi }
+      volumeMounts:
+        - { name: cosign-home, mountPath: /cosign-home }
+        - { name: lab-ca, mountPath: /etc/lab-ca, readOnly: true }
   volumes:
     - name: lab-ca
       configMap:
@@ -106,3 +124,4 @@ spec:
     - { name: buildah-tmp, emptyDir: {} }
     - { name: gradle-home, emptyDir: {} }
     - { name: trivy-cache, emptyDir: {} }
+    - { name: cosign-home, emptyDir: {} }
