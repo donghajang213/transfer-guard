@@ -33,10 +33,10 @@ spec:
           !c.?securityContext.?privileged.orValue(false) &&
           (
             (variables.buildExempt && c.name == 'buildah' &&
-             c.?securityContext.?capabilities.?add.orValue([]).all(x, x in ['SETUID', 'SETGID', 'SETFCAP']))
+             c.?securityContext.?capabilities.?add.orValue([]).all(x, x in ['SETUID', 'SETGID']))
             ||
             (c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false &&
              c.?securityContext.?seccompProfile.?type.orValue('') != 'Unconfined' &&
              c.?securityContext.?capabilities.?add.orValue([]).size() == 0)
           ))
-      message: 'privileged, privilege escalation, seccomp Unconfined and added capabilities are not allowed (only jenkins-agents/buildah may add SETUID, SETGID, SETFCAP)'
+      message: 'privileged, privilege escalation, seccomp Unconfined and added capabilities are not allowed (only jenkins-agents/buildah may add SETUID, SETGID)'
