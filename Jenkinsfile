@@ -68,6 +68,27 @@ pipeline {
         }
       }
     }
+    stage('sign') {
+      steps {
+        container('cosign') {
+          withCredentials([
+            file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_FILE'),
+            string(credentialsId: 'cosign-password', variable: 'COSIGN_PASSWORD'),
+            usernamePassword(credentialsId: 'harbor-jenkins-robot', usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS') // gitleaks:allow
+          ]) {
+            sh '''
+              DIGEST=$(cat image-digest.txt)
+              REF="$IMAGE_REPO@$DIGEST"
+              printf '%s' "$HARBOR_PASS" | cosign login harbor.lab.test:8443 --username "$HARBOR_USER" --password-stdin
+              cosign sign --key "$COSIGN_KEY_FILE" --signing-config ci/cosign-signing-config.json --yes "$REF"
+              cosign verify --key ci/cosign.pub --rekor-threshold=0 "$REF" > /dev/null
+              rm -rf "$DOCKER_CONFIG"
+              echo "signed and verified $REF"
+            '''
+          }
+        }
+      }
+    }
   }
   post {
     success {
