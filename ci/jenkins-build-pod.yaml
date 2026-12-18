@@ -68,7 +68,7 @@ spec:
         allowPrivilegeEscalation: true
         capabilities:
           drop: ["ALL"]
-          add: ["SETUID", "SETGID", "SETFCAP"]
+          add: ["SETUID", "SETGID"]
         seccompProfile:
           type: Unconfined
       resources:
