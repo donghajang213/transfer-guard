@@ -80,7 +80,16 @@ pipeline {
               DIGEST=$(cat image-digest.txt)
               REF="$IMAGE_REPO@$DIGEST"
               printf '%s' "$HARBOR_PASS" | cosign login harbor.lab.test:8443 --username "$HARBOR_USER" --password-stdin
-              cosign sign --key "$COSIGN_KEY_FILE" --signing-config ci/cosign-signing-config.json --yes "$REF"
+              for i in $(seq 1 18); do
+                if OUT=$(cosign sign --key "$COSIGN_KEY_FILE" --signing-config ci/cosign-signing-config.json --yes "$REF" 2>&1); then
+                  echo "$OUT"; SIGNED=1; break
+                fi
+                echo "$OUT"
+                echo "$OUT" | grep -q 'scan is in "Running" status' || exit 1
+                echo "Harbor scan still running (attempt $i/18), waiting 10s"
+                sleep 10
+              done
+              [ "${SIGNED:-0}" = 1 ] || { echo "Harbor scan did not finish in 3 minutes"; exit 1; }
               cosign verify --key ci/cosign.pub --rekor-threshold=0 "$REF" > /dev/null
               rm -rf "$DOCKER_CONFIG"
               echo "signed and verified $REF"
