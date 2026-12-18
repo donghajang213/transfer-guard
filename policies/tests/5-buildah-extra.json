@@ -1,0 +1,45 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "bad-buildah",
+    "namespace": "jenkins-agents"
+  },
+  "spec": {
+    "securityContext": {
+      "runAsNonRoot": true,
+      "runAsUser": 10001,
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "containers": [
+      {
+        "name": "buildah",
+        "image": "docker.io/library/busybox:1.37",
+        "securityContext": {
+          "allowPrivilegeEscalation": true,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ],
+            "add": [
+              "SETUID",
+              "SETGID",
+              "SYS_ADMIN"
+            ]
+          }
+        },
+        "resources": {
+          "requests": {
+            "cpu": "100m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "memory": "512Mi"
+          }
+        }
+      }
+    ]
+  }
+}
