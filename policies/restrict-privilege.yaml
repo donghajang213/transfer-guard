@@ -13,7 +13,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system, kube-public, kube-node-lease, kyverno, local-path-storage]
+          values: [kube-system, kube-public, kube-node-lease, kyverno, local-path-storage, argocd]
     resourceRules:
       - apiGroups: ['']
         apiVersions: ['v1']
