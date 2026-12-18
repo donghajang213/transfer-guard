@@ -1,0 +1,6 @@
+apiVersion: v2
+name: transfer-guard
+description: transfer-guard API and PostgreSQL for the local lab
+type: application
+version: 0.1.0
+appVersion: "6ed109e5"

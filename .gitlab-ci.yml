@@ -10,6 +10,7 @@ default:
     - transfer-guard
 
 variables:
+  GET_SOURCES_ATTEMPTS: "3"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
   TESTCONTAINERS_HOST_OVERRIDE: "host.docker.internal"

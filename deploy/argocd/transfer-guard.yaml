@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: transfer-guard
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitlab:8929/dongha/transfer-guard.git
+    targetRevision: main
+    path: deploy/helm/transfer-guard
+    helm:
+      releaseName: transfer-guard
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: transfer-guard
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
