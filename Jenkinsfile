@@ -85,7 +85,7 @@ pipeline {
                   echo "$OUT"; SIGNED=1; break
                 fi
                 echo "$OUT"
-                echo "$OUT" | grep -q 'scan is in "Running" status' || exit 1
+                echo "$OUT" | grep -qE 'scan is in "(Running|Pending)" status' || exit 1
                 echo "Harbor scan still running (attempt $i/18), waiting 10s"
                 sleep 10
               done
