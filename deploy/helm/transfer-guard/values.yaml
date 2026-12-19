@@ -1,5 +1,5 @@
 app:
-  image: harbor.lab.test:8443/transfer-guard/app@sha256:6ed109e5c96f0a9b7b2a76592c0e740b02a7c8a4f6ee2e062a7e95d0bc767ca1
+  image: harbor.lab.test:8443/transfer-guard/app@sha256:5269f16b76647acac9965a5b974efce0bce9c816028921d8043e77f308fcc45c
   replicas: 1
   pullSecret: harbor-pull
 
