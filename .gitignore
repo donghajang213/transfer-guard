@@ -40,3 +40,4 @@ sbom.cdx.json
 .trivycache/
 image.tar
 image-oci/
+tools/kcheck/bin/

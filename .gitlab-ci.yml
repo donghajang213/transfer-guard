@@ -89,6 +89,7 @@ secret_scan:
     expire_in: 1 week
 
 sonarqube:
+  resource_group: sonarqube
   stage: quality
   needs:
     - job: test
