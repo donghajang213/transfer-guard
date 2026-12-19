@@ -1,0 +1,2 @@
+# rule_id	expires(YYYY-MM-DD)	owner	reason
+10105	2027-01-31	dongha	Basic 인증이 클러스터 안 평문 HTTP로 오감. TLS는 시즌 4 Ingress/서비스 메시에서 적용
