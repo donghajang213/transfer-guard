@@ -21,7 +21,10 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+      annotations:
+        {{- include "transfer-guard.vaultAnnotations" . | nindent 8 }}
     spec:
+      serviceAccountName: {{ .Release.Name }}
       imagePullSecrets:
         - name: {{ .Values.app.pullSecret }}
       securityContext:
@@ -38,9 +41,7 @@ spec:
             - name: SPRING_DATASOURCE_URL
               value: jdbc:postgresql://{{ .Release.Name }}-db:5432/{{ .Values.db.name }}
             - { name: SPRING_DATASOURCE_USERNAME, value: {{ .Values.db.user | quote }} }
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ .Values.db.existingSecret }}, key: password }
+            - { name: SPRING_CONFIG_IMPORT, value: "configtree:/vault/secrets/" }
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001

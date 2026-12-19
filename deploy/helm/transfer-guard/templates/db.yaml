@@ -22,7 +22,10 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}-db
+      annotations:
+        {{- include "transfer-guard.vaultAnnotations" . | nindent 8 }}
     spec:
+      serviceAccountName: {{ .Release.Name }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
@@ -37,9 +40,7 @@ spec:
           env:
             - { name: POSTGRES_DB, value: {{ .Values.db.name | quote }} }
             - { name: POSTGRES_USER, value: {{ .Values.db.user | quote }} }
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ .Values.db.existingSecret }}, key: password }
+            - { name: POSTGRES_PASSWORD_FILE, value: /vault/secrets/DB_PASSWORD }
             - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
           securityContext:
             runAsNonRoot: true
